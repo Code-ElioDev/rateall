@@ -1,0 +1,7 @@
+{
+  "appId": "it.rateall.app",
+  "appName": "Rateall",
+  "webDir": "www",
+  "backgroundColor": "#04070b",
+  "server": { "androidScheme": "https" }
+}

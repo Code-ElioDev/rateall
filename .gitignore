@@ -1,0 +1,23 @@
+# Segreti: non vanno mai su GitHub
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.mobileprovision
+secrets/
+# Build e sistema
+dist/
+.DS_Store
+node_modules/
+*.log
+*-backup-*.json
+# Generati dalle build delle app
+desktop/web/
+desktop/dist/
+android-app/www/
+android-app/android/
+android-app/node_modules/
+*.jks
+*.keystore

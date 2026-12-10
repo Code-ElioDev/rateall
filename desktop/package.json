@@ -1,0 +1,28 @@
+{
+  "name": "rateall",
+  "version": "1.0.0",
+  "description": "Rateall – cataloga e vota anime, film, serie, libri e giochi",
+  "author": "Elio",
+  "license": "Apache-2.0",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win --x64"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.0.0"
+  },
+  "build": {
+    "appId": "it.rateall.app",
+    "productName": "Rateall",
+    "files": ["main.js", "preload.js", "web/**/*", "build/icon.png"],
+    "directories": { "output": "dist" },
+    "win": {
+      "target": ["nsis", "portable"],
+      "icon": "build/icon.png",
+      "artifactName": "Rateall-Windows-${version}.${ext}"
+    },
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "perMachine": false }
+  }
+}
