@@ -66,3 +66,15 @@ Nessuna chiave del programmatore è nel codice né nella cronologia Git. Per seg
 ## Licenza
 
 [Apache License 2.0](LICENSE). **Autore originale: Elio** (vedi [NOTICE](NOTICE)): chi riusa il codice deve mantenere la nota di copyright e il NOTICE, indicare le modifiche e non usare il nome e il logo "Rateall". Copertine, marchi e dati provengono da servizi di terzi e restano dei rispettivi titolari; non sono inclusi nel repository. Vedi [privacy](web/privacy.html), [cookie](web/cookie.html) e [termini](web/terms.html).
+
+## Verifica dei file scaricati
+
+Ogni release contiene il file SHA256SUMS.txt con il codice di controllo di ogni file. Per verificare un download su Mac, apri il Terminale nella cartella del file e scrivi:
+
+    shasum -a 256 Rateall-macOS.zip
+
+Su Windows (PowerShell):
+
+    certutil -hashfile Rateall-Windows-1.0.2.exe SHA256
+
+Il codice deve essere identico a quello scritto in SHA256SUMS.txt. Se è diverso, non installare il file.

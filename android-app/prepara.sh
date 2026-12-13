@@ -6,7 +6,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 VER="${1:-1.0.0}"; CODE="${2:-1}"
 ../tools/prepara-web.sh www --keep-csp
-npm install --no-audit --no-fund
+npm ci --no-audit --no-fund
 [ -d android ] || npx cap add android
 npx cap sync android
 
