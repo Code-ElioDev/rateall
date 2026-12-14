@@ -8,9 +8,10 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const enc=encodeURIComponent;
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-const score=i=>Math.min(10,i.base+(MOD[i.mod]||0));
-const label=i=>i.base>=10?'10':i.base+(i.mod=='½'?'.5':i.mod||'');
-const hue=s=>Math.round((s-1)/9*125);
+const score=i=>i.base>=11?11:Math.min(10,i.base+(MOD[i.mod]||0));
+const label=i=>i.base>=11?'CINEMA':i.base>=10?('10'+(i.mod=='-'?'-':'')):i.base+(i.mod=='½'?'.5':i.mod||'');
+const hue=s=>Math.round((Math.min(s,10)-1)/9*125);
+const CINBG='linear-gradient(135deg,#d11431,#7a0a1c)';
 
 /* ---------- Dati e salvataggio automatico ---------- */
 
@@ -54,7 +55,7 @@ function render(){
  const gs=[...new Set(inTab.flatMap(i=>i.genres))].sort((a,b)=>a.localeCompare(b));
  if(view.genre&&!gs.includes(view.genre))view.genre='';
  $('#gs').innerHTML='<option value="">Tutti i generi</option>'+gs.map(g=>`<option ${g==view.genre?'selected':''}>${esc(g)}</option>`).join('');
- $('#gr').innerHTML=l.length?l.map((i,k)=>{const s=score(i);return`<article class="card" style="--cc:${cc(i.cat)}"><div class="cov">${ic(i.cat)}${i.img?`<img src="${esc(i.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:''}<span class="tag">${esc(i.cat)}</span>${scored(i)?`<span class="bdg" style="background:hsl(${hue(s)} 80% 42%)">${label(i)}</span><span class="rk">#${k+1}</span>`:`<span class="bdg todo">${rated(i)?'Da votare':esc(SI(i.status).name)}</span>`}</div><div class="bd"><h3>${esc(i.title)}</h3>${scored(i)?`<div class="st" style="--p:${s*10}%">★★★★★★★★★★</div>`:''}<div class="gn">${esc(i.genres.join(', '))}</div>${pgHtml(i)}${i.review?`<p>${esc(i.review)}</p>`:''}</div><div class="act"><button onclick="edit('${i.id}')" aria-label="Modifica">✏️</button>${canInc(i)?`<button onclick="inc('${i.id}')" aria-label="Segna un episodio in più" title="Segna un episodio in più">＋1</button>`:''}${['Anime','Serie TV'].includes(i.cat)?`<button onclick="wat('${i.id}')" aria-label="Avvisami delle uscite">${isTr(i)?'🔔':'🔕'}</button>`:''}<button onclick="del('${i.id}')" aria-label="Elimina">🗑️</button></div></article>`}).join(''):`<div class="empty">${S.items.length?'Nessuna scheda con questi filtri.':'Ancora niente qui.'}<br>Premi “+ Aggiungi Scheda” per iniziare.</div>`;
+ $('#gr').innerHTML=l.length?l.map((i,k)=>{const s=score(i);return`<article class="card" style="--cc:${cc(i.cat)}"><div class="cov">${ic(i.cat)}${i.img?`<img src="${esc(i.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:''}<span class="tag">${esc(i.cat)}</span>${scored(i)?`<span class="bdg${s>10?' cin':''}" style="background:${s>10?CINBG:`hsl(${hue(s)} 80% 42%)`}">${label(i)}</span><span class="rk">#${k+1}</span>`:`<span class="bdg todo">${rated(i)?'Da votare':esc(SI(i.status).name)}</span>`}</div><div class="bd"><h3>${esc(i.title)}</h3>${scored(i)?`<div class="st" style="--p:${Math.min(s,10)*10}%">★★★★★★★★★★</div>`:''}<div class="gn">${esc(i.genres.join(', '))}</div>${pgHtml(i)}${i.review?`<p>${esc(i.review)}</p>`:''}</div><div class="act"><button onclick="edit('${i.id}')" aria-label="Modifica">✏️</button>${canInc(i)?`<button onclick="inc('${i.id}')" aria-label="Segna un episodio in più" title="Segna un episodio in più">＋1</button>`:''}${['Anime','Serie TV'].includes(i.cat)?`<button onclick="wat('${i.id}')" aria-label="Avvisami delle uscite">${isTr(i)?'🔔':'🔕'}</button>`:''}<button onclick="del('${i.id}')" aria-label="Elimina">🗑️</button></div></article>`}).join(''):`<div class="empty">${S.items.length?'Nessuna scheda con questi filtri.':'Ancora niente qui.'}<br>Premi “+ Aggiungi Scheda” per iniziare.</div>`;
 }
 $('#q').oninput=e=>{view.q=e.target.value;render()};
 $('#gs').onchange=e=>{view.genre=e.target.value;render()};
@@ -107,10 +108,11 @@ function gn(){$('#gn').innerHTML=F.genres.map((g,i)=>`<span class="gc">${esc(g)}
 function addG(){const el=$('#gi'),v=el.value.trim();if(v&&!F.genres.includes(v))F.genres.push(v);gman=true;el.value='';upd();gn()}
 function stat(){document.querySelectorAll('.seg [data-s]').forEach(b=>b.className=b.dataset.s==F.status?'on':'')}
 function setS(s){F.status=s;if(SI(s).rate&&!(F.base>0))F.base=7;stat();rt();upd()}
+function setBase(n){F.base=n;if(n>=11)F.mod='';else if(n==10&&(F.mod=='+'||F.mod=='½'))F.mod='';upd();rt()}
 function rt(){
- $('#rt').innerHTML=!SI(F.status).rate?'':`<label>Voto</label><div class="nums">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button class="${F.base==n?'on':''}" onclick="F.base=${n};upd();rt()">${n}</button>`).join('')}</div>
- <div class="seg">${[['','Intero'],['-','−'],['+','+'],['½','½']].map(m=>`<button class="${F.mod==m[0]?'on':''}" onclick="F.mod='${m[0]}';upd();rt()">${m[1]}</button>`).join('')}</div>
- <div class="big" style="color:hsl(${hue(score(F))} 70% 55%)">${label(F)} <span class="st" style="--p:${score(F)*10}%">★★★★★★★★★★</span></div>`;
+ $('#rt').innerHTML=!SI(F.status).rate?'':`<label>Voto</label><div class="nums">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button class="${F.base==n?'on':''}" onclick="setBase(${n})">${n}</button>`).join('')}<button class="cinb${F.base>=11?' on':''}" onclick="setBase(11)">🎬 CINEMA</button></div>
+ <div class="seg">${[['','Intero'],['-','−'],['+','+'],['½','½']].map(m=>`<button class="${F.mod==m[0]?'on':''}" ${(F.base>=11&&m[0]!='')||(F.base==10&&(m[0]=='+'||m[0]=='½'))?'disabled':''} onclick="F.mod='${m[0]}';upd();rt()">${m[1]}</button>`).join('')}</div>
+ <div class="big" style="color:${score(F)>10?'#e11d3f':`hsl(${hue(score(F))} 70% 55%)`}">${F.base>=11?'🎬 ':''}${label(F)} <span class="st" style="--p:${Math.min(score(F),10)*10}%">★★★★★★★★★★</span></div>`;
 }
 
 /* ---------- Cerca Info (API pubbliche gratuite) ---------- */
@@ -422,7 +424,7 @@ function bulkRender(){
   <div class="row"><input value="${esc(r.title)}" onchange="B.rows[${i}].title=this.value.trim()" aria-label="Titolo"><button onclick="reRes(${i})" aria-label="Cerca di nuovo" title="Cerca di nuovo">🔍</button><button onclick="nextAlt(${i})" aria-label="Non è questa copertina" title="Non è questa copertina: prova un’altra">↻</button><button onclick="BI=${i};$('#brf').click()" aria-label="Usa una tua foto" title="Usa una tua foto">📷</button></div>
   <div class="row"><select onchange="B.rows[${i}].cat=this.value" aria-label="Categoria">${S.cats.map(c=>`<option ${c==r.cat?'selected':''}>${esc(c)}</option>`).join('')}</select>
   <select onchange="const r=B.rows[${i}];r.status=this.value;if(!SI(r.status).rate)r.hasVote=false;bulkRender()" aria-label="Stato">${S.stats.map(x=>`<option value="${x.id}" ${x.id==r.status?'selected':''}>${esc(x.name)}</option>`).join('')}</select>
-  ${SI(r.status).rate?`<select onchange="const r=B.rows[${i}];r.base=+this.value;r.hasVote=r.base>0;bulkRender()" aria-label="Voto"><option value="">Voto?</option>${[1,2,3,4,5,6,7,8,9,10].map(n=>`<option ${r.hasVote&&r.base==n?'selected':''}>${n}</option>`).join('')}</select><select onchange="B.rows[${i}].mod=this.value" aria-label="Sfumatura">${[['','intero'],['-','−'],['+','+'],['½','½']].map(m=>`<option value="${m[0]}" ${r.mod==m[0]?'selected':''}>${m[1]}</option>`).join('')}</select>`:''}</div>
+  ${SI(r.status).rate?`<select onchange="const r=B.rows[${i}];r.base=+this.value;r.hasVote=r.base>0;bulkRender()" aria-label="Voto"><option value="">Voto?</option>${[1,2,3,4,5,6,7,8,9,10,11].map(n=>`<option value="${n}" ${r.hasVote&&r.base==n?'selected':''}>${n==11?'CINEMA':n}</option>`).join('')}</select><select onchange="B.rows[${i}].mod=this.value" aria-label="Sfumatura">${[['','intero'],['-','−'],['+','+'],['½','½']].map(m=>`<option value="${m[0]}" ${r.mod==m[0]?'selected':''}>${m[1]}</option>`).join('')}</select>`:''}</div>
   <div class="note">${stx(r)}</div></div><button onclick="B.rows.splice(${i},1);bulkRender()" aria-label="Togli">✕</button></div>`).join('')+
  `<div class="ft"><button class="pri" onclick="bulkAdd()" ${ok.length?'':'disabled'}>Aggiungi ${ok.length} schede</button></div>`;
 }
@@ -729,7 +731,7 @@ $('#imf').onchange=e=>{
   const d=JSON.parse(r.result);
   if(Array.isArray(d.cats))d.cats.forEach(c=>{if(okName(c)&&!S.cats.includes(c))S.cats.push(c)});
   if(Array.isArray(d.stats))d.stats.forEach(x=>{if(x&&typeof x.id=='string'&&/^[A-Za-z0-9_-]{1,40}$/.test(x.id)&&okName(String(x.name))&&!S.stats.some(y=>y.id==x.id))S.stats.push({id:String(x.id),name:String(x.name),rate:!!x.rate})});
-  const its=(Array.isArray(d)?d:d.items).filter(i=>i&&i.title&&okName(i.cat)).map(i=>({id:(typeof i.id=='string'&&/^[A-Za-z0-9_-]{1,40}$/.test(i.id))?i.id:uid(),cat:i.cat,title:String(i.title).slice(0,300),img:(typeof i.img=='string'&&/^(https:\/\/|data:image\/(png|jpe?g|webp|gif);base64,)/i.test(i.img))?i.img:'',genres:Array.isArray(i.genres)?i.genres.filter(g=>typeof g=='string').slice(0,12):[],status:S.stats.some(x=>x.id==i.status)?i.status:'done',base:Math.min(10,Math.max(0,+i.base||0)),mod:i.mod in MOD?i.mod:'',review:typeof i.review=='string'?i.review:'',added:i.added||Date.now(),watch:!!i.watch,prog:(i.prog&&(i.prog.m=='e'||i.prog.m=='s'))?i.prog:undefined}));
+  const its=(Array.isArray(d)?d:d.items).filter(i=>i&&i.title&&okName(i.cat)).map(i=>({id:(typeof i.id=='string'&&/^[A-Za-z0-9_-]{1,40}$/.test(i.id))?i.id:uid(),cat:i.cat,title:String(i.title).slice(0,300),img:(typeof i.img=='string'&&/^(https:\/\/|data:image\/(png|jpe?g|webp|gif);base64,)/i.test(i.img))?i.img:'',genres:Array.isArray(i.genres)?i.genres.filter(g=>typeof g=='string').slice(0,12):[],status:S.stats.some(x=>x.id==i.status)?i.status:'done',base:Math.min(11,Math.max(0,Math.round(+i.base||0))),mod:i.mod in MOD?i.mod:'',review:typeof i.review=='string'?i.review:'',added:i.added||Date.now(),watch:!!i.watch,prog:(i.prog&&(i.prog.m=='e'||i.prog.m=='s'))?i.prog:undefined}));
   if(!its.length)throw 0;
   its.forEach(i=>{if(!S.cats.includes(i.cat))S.cats.push(i.cat)});
   if(confirm(`Trovate ${its.length} schede.\nOK = sostituisci i dati attuali\nAnnulla = unisci a quelli attuali`))S.items=its;
