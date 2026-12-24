@@ -16,13 +16,31 @@
   "build": {
     "appId": "it.rateall.app",
     "productName": "Rateall",
-    "files": ["main.js", "preload.js", "web/**/*", "build/icon.png"],
-    "directories": { "output": "dist" },
+    "files": [
+      "main.js",
+      "preload.js",
+      "web/**/*",
+      "build/icon.png"
+    ],
+    "directories": {
+      "output": "dist"
+    },
     "win": {
-      "target": ["nsis", "portable"],
+      "target": [
+        "nsis",
+        "portable"
+      ],
       "icon": "build/icon.png",
       "artifactName": "Rateall-Windows-${version}.${ext}"
     },
-    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "perMachine": false }
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "perMachine": false
+    }
+  },
+  "overrides": {
+    "tar": "^8.1.12",
+    "plist": "^6.0.1"
   }
 }

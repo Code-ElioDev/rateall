@@ -10,5 +10,9 @@
     "@capacitor/filesystem": "^7.0.0",
     "@capacitor/local-notifications": "^7.0.0",
     "@capacitor/share": "^7.0.0"
+  },
+  "overrides": {
+    "tar": "^8.1.12",
+    "plist": "^6.0.1"
   }
 }
