@@ -129,13 +129,26 @@ const nice=e=>{throw e&&e.name=='AbortError'?new Error('il servizio non ha rispo
 const J=(u,ms)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),ms||8000);return fetch(u,{signal:c.signal}).then(r=>{if(!r.ok)throw new Error('errore '+r.status);return r.json()}).catch(nice).finally(()=>clearTimeout(t))};
 const JP=(u,body,ms)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),ms||8000);return fetch(u,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(body),signal:c.signal}).then(r=>{if(!r.ok)throw new Error('errore '+r.status);return r.json()}).catch(nice).finally(()=>clearTimeout(t))};
 const itunes=(t,m)=>J(`https://itunes.apple.com/search?term=${enc(t)}&media=${m}&limit=10&country=IT`).then(d=>d.results.map(x=>({t:x.trackName||x.collectionName||'',img:(x.artworkUrl100||'').replace('100x100','600x600'),g:[x.primaryGenreName].filter(Boolean).map(tr)})).filter(x=>x.img));
+// Film: iTunes non restituisce piu' i film. Locandine da Wikipedia, con titoli in italiano o in inglese.
+const WPQ=l=>`https://${l}.wikipedia.org/w/api.php?action=query&format=json&origin=*&`;
+const wpages=d=>Object.values((d.query||{}).pages||{}).sort((a,b)=>(a.index||0)-(b.index||0));
+async function filmPosters(q){
+ const d=await J(WPQ('it')+`generator=search&gsrlimit=8&gsrsearch=${enc(q+' film')}&prop=description|extracts|langlinks&lllang=en&lllimit=max&exintro=1&explaintext=1&exsentences=2&exlimit=10`);
+ const L=wpages(d).filter(x=>x.langlinks&&x.langlinks[0]&&/\bfilm\b/i.test((x.description||'')+' '+(x.extract||'')));
+ if(!L.length)return[];
+ const e=await J(WPQ('en')+`titles=${enc(L.map(x=>x.langlinks[0]['*']).join('|'))}&redirects=1&prop=pageimages&piprop=thumbnail&pithumbsize=500&pilicense=any`);
+ const to={},img={},Q=e.query||{};(Q.normalized||[]).concat(Q.redirects||[]).forEach(r=>to[r.from]=r.to);
+ wpages(e).forEach(x=>{if(x.thumbnail)img[x.title]=x.thumbnail.source});
+ return L.map(x=>{let n=x.langlinks[0]['*'];for(let k=0;k<2&&to[n];k++)n=to[n];
+  return{t:x.title.replace(/\s*\((?:film)?\s*(\d{4})?[^)]*\)\s*$/i,(m,y)=>y?` (${y})`:''),img:img[n]||'',g:norm([x.extract||'']).slice(0,5)}}).filter(x=>x.img);
+}
 const prio=async ps=>{for(const p of ps){try{const v=await p;if(v&&v.length)return v}catch(e){}}return[]};
 const race=ps=>new Promise(res=>{let n=0;const f=()=>{if(++n==ps.length)res([])};ps.forEach(p=>p.then(v=>v&&v.length?res(v):f(),f))});
 const API={
  Anime:t=>prio([J(`https://api.jikan.moe/v4/anime?q=${enc(t)}&limit=10&sfw=true`).then(d=>d.data.map(a=>({t:a.title_english||a.title,img:a.images.jpg.large_image_url,g:[...a.genres,...a.themes].map(x=>tr(x.name))}))),J(`https://kitsu.io/api/edge/anime?filter[text]=${enc(t)}&page[limit]=10&include=categories`).then(d=>{const c={};(d.included||[]).forEach(x=>c[x.id]=x.attributes.title);return d.data.map(a=>({t:a.attributes.titles.en||a.attributes.canonicalTitle,img:a.attributes.posterImage&&a.attributes.posterImage.large,g:((a.relationships.categories.data)||[]).map(x=>tr(c[x.id])).filter(Boolean).slice(0,5)})).filter(x=>x.img)})]),
  Libri:t=>race([J(`https://www.googleapis.com/books/v1/volumes?q=${enc(t)}&maxResults=10&printType=books`).then(d=>(d.items||[]).filter(x=>x.volumeInfo.imageLinks).slice(0,10).map(x=>({t:x.volumeInfo.title,img:x.volumeInfo.imageLinks.thumbnail.replace('http:','https:'),g:(x.volumeInfo.categories||[]).map(tr)}))),J(`https://openlibrary.org/search.json?q=${enc(t)}&limit=12&fields=title,cover_i,subject`).then(d=>d.docs.filter(x=>x.cover_i).slice(0,10).map(x=>({t:x.title,img:`https://covers.openlibrary.org/b/id/${x.cover_i}-L.jpg`,g:(x.subject||[]).filter(s=>s.length<22).slice(0,4).map(tr)})))]),
  'Serie TV':t=>J(`https://api.tvmaze.com/search/shows?q=${enc(t)}`).then(d=>d.slice(0,10).map(x=>({t:x.show.name,img:x.show.image?(x.show.image.original||x.show.image.medium):'',g:x.show.genres.map(tr)})).filter(x=>x.img)),
- Film:t=>itunes(t,'movie'),
+ Film:t=>filmPosters(t),
  Altro:t=>itunes(t,'all'),
  Videogiochi:async t=>{
   const st=id=>`https://cdn.cloudflare.steamstatic.com/steam/apps/${id}/`;
@@ -175,7 +188,7 @@ const norm=a=>[...new Set(a.flatMap(l=>GMAP.filter(m=>m[0].test(l)).map(m=>m[1])
 const HINT={Anime:'anime',Film:'film','Serie TV':'television series',Libri:'book',Videogiochi:'video game',Altro:''};
 const KW={Anime:['anime','manga','animat'],Film:['film','movie'],'Serie TV':['series','serie','television'],Libri:['book','novel','libro','romanzo','manhwa','comic','fumetto'],Videogiochi:['video game','videogioco'],Altro:[]};
 async function wiki(q,cat){ // copertina ufficiale dall'immagine principale della pagina Wikipedia
- const d=await J(`https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=8&gsrsearch=${enc((q+' '+(HINT[cat]||'')).trim())}&prop=pageimages|description|extracts&piprop=thumbnail&pithumbsize=500&exintro=1&explaintext=1&exsentences=2&exlimit=10`);
+ const d=await J(`https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=8&gsrsearch=${enc((q+' '+(HINT[cat]||'')).trim())}&prop=pageimages|description|extracts&piprop=thumbnail&pithumbsize=500&exintro=1&explaintext=1&exsentences=2&exlimit=10${cat=='Film'?'&pilicense=any':''}`);
  return Object.values((d.query||{}).pages||{}).sort((a,b)=>a.index-b.index).filter(x=>x.thumbnail&&(!(KW[cat]||[]).length||(KW[cat]||[]).some(k=>(x.description||'').toLowerCase().includes(k)))).map(x=>({t:x.title,img:x.thumbnail.source,g:norm([x.extract||'']).slice(0,5)}));
 }
 async function wd(q,cat){ // generi (e immagine) da Wikidata
